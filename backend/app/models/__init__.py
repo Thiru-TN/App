@@ -8,6 +8,9 @@ from app.models.user_category_preference import UserCategoryPreference
 from app.models.article import Article
 from app.models.article_category import ArticleCategory
 from app.models.user_interaction import UserInteraction
+from app.models.article_embedding import ArticleEmbedding
+from app.models.user_embedding import UserEmbedding
+from app.models.excluded_article import ExcludedArticle
 
 __all__ = [
     "BaseModel",
@@ -20,4 +23,7 @@ __all__ = [
     "Article",
     "ArticleCategory",
     "UserInteraction",
+    "ArticleEmbedding",
+    "UserEmbedding",
+    "ExcludedArticle",
 ]
