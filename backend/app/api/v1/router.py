@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, admin, news
+from app.api.v1.endpoints import auth, admin, news, interactions, user
 
 # Create main API router
 api_router = APIRouter()
@@ -23,6 +23,14 @@ api_router.include_router(
     tags=["news"]
 )
 
-# Additional routers will be added here as they are created
-# api_router.include_router(users.router, prefix="/users", tags=["users"])
-# api_router.include_router(interactions.router, prefix="/interactions", tags=["interactions"])
+api_router.include_router(
+    interactions.router,
+    prefix="/interactions",
+    tags=["interactions"]
+)
+
+api_router.include_router(
+    user.router,
+    prefix="/user",
+    tags=["user"]
+)
