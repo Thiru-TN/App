@@ -8,8 +8,7 @@ celery_app = Celery(
     backend=settings.CELERY_RESULT_BACKEND,
     include=[
         'app.ingestion.scheduler',
-        # 'app.tasks.embedding_tasks',  # To be created
-        # 'app.tasks.weight_tasks',     # To be created
+        'app.tasks.embedding_tasks',
     ]
 )
 
