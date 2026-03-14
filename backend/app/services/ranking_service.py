@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, and_, desc
 from app.models.article import Article
 from app.models.user_interaction import UserInteraction
@@ -89,7 +89,7 @@ class RankingService:
         self,
         article: Article,
         interaction_counts: Dict[str, Dict[str, int]],
-        recency_weight: float = 0.1
+        recency_weight: float = 0.05
     ) -> float:
         """
         Calculate top news score for an article
@@ -108,13 +108,13 @@ class RankingService:
         # Calculate recency score
         recency_score = self.calculate_recency_score(article.published_at)
         
-        # Weighted combination
-        # views * 0.4 + likes * 0.3 + saves * 0.2 + recency * 0.1
+        # Top news score: opens (clicks) are the primary signal
+        # opens * 0.5 + likes * 0.3 + saves * 0.15 + recency * 0.05
         score = (
-            counts["views"] * 0.4 +
+            counts["views"] * 0.5 +
             counts["likes"] * 0.3 +
-            counts["saves"] * 0.2 +
-            recency_score * 100 * recency_weight  # Scale recency to match interaction counts
+            counts["saves"] * 0.15 +
+            recency_score * 100 * recency_weight
         )
         
         return score
@@ -148,11 +148,11 @@ class RankingService:
         
         cutoff_time = datetime.utcnow() - time_window
         
-        # Build query
+        # Build query with eager loading for categories
         query = self.db.query(Article).filter(
             Article.is_active == True,
             Article.published_at >= cutoff_time
-        )
+        ).options(joinedload(Article.categories))
         
         # Filter by category if specified
         if category_id:

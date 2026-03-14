@@ -11,6 +11,7 @@ class ApiClient {
   final StorageService _storage = StorageService();
   
   Dio get dio => _dio;
+  String? _authToken;
   
   void init() {
     _dio = Dio(
@@ -35,7 +36,7 @@ class ApiClient {
   Interceptor _authInterceptor() {
     return InterceptorsWrapper(
       onRequest: (options, handler) async {
-        final token = await _storage.getToken();
+        final token = _authToken ?? await _storage.getToken();
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
@@ -133,6 +134,86 @@ class ApiClient {
       
       default:
         return 'An error occurred. Please try again.';
+    }
+  }
+  
+  // Token management
+  void setAuthToken(String token) {
+    _authToken = token;
+  }
+  
+  void clearAuthToken() {
+    _authToken = null;
+  }
+  
+  // HTTP Methods
+  Future<Response> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.get(
+        path,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw Exception(getErrorMessage(e));
+    }
+  }
+  
+  Future<Response> post(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.post(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw Exception(getErrorMessage(e));
+    }
+  }
+  
+  Future<Response> put(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.put(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw Exception(getErrorMessage(e));
+    }
+  }
+  
+  Future<Response> delete(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.delete(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw Exception(getErrorMessage(e));
     }
   }
 }

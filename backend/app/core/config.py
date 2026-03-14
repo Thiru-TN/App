@@ -11,12 +11,13 @@ class Settings(BaseSettings):
     # CORS
     ALLOWED_ORIGINS: List[str] = [
         "http://localhost:3000",
+        "http://localhost:3001",
         "http://localhost:8080",
         "http://localhost:5000"
     ]
     
     # Database
-    DATABASE_URL: str = "postgresql://user:password@localhost:5432/newsapp"
+    DATABASE_URL: str = "sqlite:///./newsapp.db"
     
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"

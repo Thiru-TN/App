@@ -19,8 +19,21 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Hash a password using bcrypt"""
-    return pwd_context.hash(password)
+    """
+    Hash a password using bcrypt
+    
+    Note: bcrypt has a maximum password length of 72 bytes.
+    Passwords longer than 72 bytes will be truncated.
+    """
+    try:
+        # Truncate password to 72 bytes to avoid bcrypt error
+        if len(password.encode('utf-8')) > 72:
+            password = password[:72]
+        return pwd_context.hash(password)
+    except Exception as e:
+        # If bcrypt fails, log the error and re-raise
+        print(f"Error hashing password: {e}")
+        raise
 
 
 # JWT functions

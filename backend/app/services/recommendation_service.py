@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import desc, and_, or_
 from app.models.article import Article
 from app.models.user import User
@@ -95,7 +95,7 @@ class RecommendationService:
             query = query.filter(~Article.id.in_(all_excluded))
         
         # Order by published date and limit
-        articles = query.order_by(desc(Article.published_at)).limit(limit).all()
+        articles = query.options(joinedload(Article.categories)).order_by(desc(Article.published_at)).limit(limit).all()
         
         return articles
     
@@ -192,14 +192,12 @@ class RecommendationService:
         query = self.db.query(Article).filter(
             Article.is_active == True,
             Article.published_at >= datetime.utcnow() - timedelta(days=3)
-        )
-        
+        ).options(joinedload(Article.categories))
+
         if user_pref and user_pref.region_id:
             query = query.filter(Article.region_id == user_pref.region_id)
-        
-        articles = query.order_by(desc(Article.published_at)).limit(limit).all()
-        
-        return articles
+
+        return query.order_by(desc(Article.published_at)).limit(limit).all()
     
     def get_latest_articles(self, limit: int = 10) -> List[Article]:
         """
@@ -213,7 +211,7 @@ class RecommendationService:
         """
         articles = self.db.query(Article).filter(
             Article.is_active == True
-        ).order_by(desc(Article.published_at)).limit(limit).all()
+        ).options(joinedload(Article.categories)).order_by(desc(Article.published_at)).limit(limit).all()
         
         return articles
     

@@ -1,5 +1,10 @@
 from celery import Celery
 from app.core.config import settings
+import logging
+
+# Suppress Redis connection retry noise
+logging.getLogger('celery.backends.redis').setLevel(logging.CRITICAL)
+logging.getLogger('kombu.transport.redis').setLevel(logging.CRITICAL)
 
 # Create Celery application
 celery_app = Celery(
@@ -22,6 +27,15 @@ celery_app.conf.update(
     task_track_started=True,
     task_soft_time_limit=300,  # 5 minutes default
     task_time_limit=600,  # 10 minutes default
+    
+    # Fail fast when broker is unavailable (don't retry 20 times)
+    broker_transport_options={
+        'max_retries': 1,
+        'interval_start': 0,
+        'interval_step': 0,
+        'interval_max': 0,
+    },
+    task_always_eager=False,
     
     # Celery Beat schedule for periodic tasks
     beat_schedule={

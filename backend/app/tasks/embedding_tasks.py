@@ -1,4 +1,15 @@
-from celery import shared_task
+# Optional Celery import
+try:
+    from celery import shared_task
+    CELERY_AVAILABLE = True
+except ImportError:
+    CELERY_AVAILABLE = False
+    # Create a dummy decorator if Celery is not available
+    def shared_task(*args, **kwargs):
+        def decorator(func):
+            return func
+        return decorator
+
 from app.core.database import SessionLocal
 from app.ml.embeddings import EmbeddingGenerator
 from app.models.article import Article

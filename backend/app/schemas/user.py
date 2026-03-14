@@ -7,9 +7,10 @@ class UserPreferencesUpdate(BaseModel):
     """Schema for updating user preferences"""
     region_id: Optional[int] = None
     language_id: Optional[int] = None
-    theme_mode: Optional[str] = Field(None, regex="^(light|dark)$")
+    theme_mode: Optional[str] = Field(None, pattern="^(light|dark|system)$")
     accent_color: Optional[str] = None
-    category_weights: Optional[Dict[int, float]] = None
+    category_weights: Optional[Dict[str, float]] = None
+    category_ids: Optional[List[int]] = None  # Alternative: set categories by ID list
 
 
 class UserPreferencesResponse(BaseModel):
@@ -19,7 +20,7 @@ class UserPreferencesResponse(BaseModel):
     language_id: Optional[int]
     theme_mode: str
     accent_color: str
-    category_weights: Dict[int, float]
+    category_weights: Dict[str, float]
     
     class Config:
         from_attributes = True

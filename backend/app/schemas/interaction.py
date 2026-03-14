@@ -7,7 +7,7 @@ from typing import Optional
 class InteractionCreate(BaseModel):
     """Schema for creating an interaction"""
     article_id: UUID
-    interaction_type: str = Field(..., regex="^(click|like|save|not_interested)$")
+    interaction_type: str = Field(..., pattern="^(click|like|save|not_interested)$")
     time_spent_seconds: int = Field(default=0, ge=0)
 
 

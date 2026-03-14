@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_constants.dart';
@@ -15,20 +16,40 @@ class StorageService {
     _prefs = await SharedPreferences.getInstance();
   }
   
-  // Secure Storage (for sensitive data like tokens)
+  // Token storage — uses SharedPreferences on web (secure storage is in-memory on web)
   Future<void> saveToken(String token) async {
-    await _secureStorage.write(
-      key: AppConstants.keyAuthToken,
-      value: token,
-    );
+    if (kIsWeb) {
+      await _prefs?.setString(AppConstants.keyAuthToken, token);
+    } else {
+      await _secureStorage.write(key: AppConstants.keyAuthToken, value: token);
+    }
+  }
+  
+  Future<void> saveAuthToken(String token) async {
+    await saveToken(token);
   }
   
   Future<String?> getToken() async {
+    if (kIsWeb) {
+      return _prefs?.getString(AppConstants.keyAuthToken);
+    }
     return await _secureStorage.read(key: AppConstants.keyAuthToken);
   }
   
+  Future<String?> getAuthToken() async {
+    return await getToken();
+  }
+  
   Future<void> deleteToken() async {
-    await _secureStorage.delete(key: AppConstants.keyAuthToken);
+    if (kIsWeb) {
+      await _prefs?.remove(AppConstants.keyAuthToken);
+    } else {
+      await _secureStorage.delete(key: AppConstants.keyAuthToken);
+    }
+  }
+  
+  Future<void> clearAuthToken() async {
+    await deleteToken();
   }
   
   // Shared Preferences (for non-sensitive data)
@@ -95,8 +116,12 @@ class StorageService {
   
   // Clear all data (on logout)
   Future<void> clearAll() async {
-    await _secureStorage.deleteAll();
-    await _prefs?.clear();
+    if (kIsWeb) {
+      await _prefs?.clear();
+    } else {
+      await _secureStorage.deleteAll();
+      await _prefs?.clear();
+    }
   }
   
   // Check if user is logged in

@@ -3,16 +3,28 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
-from app.ingestion.scheduler import fetch_all_feeds, cleanup_old_exclusions
 from typing import Dict, Any
-import redis
 import json
 from app.core.config import settings
 
+# Optional imports for RSS ingestion (requires Redis + Celery)
+try:
+    from app.ingestion.scheduler import fetch_all_feeds, cleanup_old_exclusions
+    import redis
+    CELERY_AVAILABLE = True
+except ImportError:
+    CELERY_AVAILABLE = False
+
 router = APIRouter()
 
-# Redis client for storing ingestion stats
-redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
+# Redis client for storing ingestion stats (only if available)
+if CELERY_AVAILABLE:
+    try:
+        redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
+    except:
+        redis_client = None
+else:
+    redis_client = None
 
 
 @router.post("/ingest", response_model=Dict[str, Any])
@@ -28,6 +40,12 @@ async def trigger_ingestion(
     Returns:
         Status message with task ID
     """
+    if not CELERY_AVAILABLE:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="RSS ingestion requires Redis and Celery to be installed and configured"
+        )
+    
     # TODO: Add admin check
     # if not current_user.is_admin:
     #     raise HTTPException(
@@ -62,6 +80,12 @@ async def ingestion_status(
     Returns:
         Last ingestion summary from Redis cache
     """
+    if not CELERY_AVAILABLE or not redis_client:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="RSS ingestion requires Redis and Celery to be installed and configured"
+        )
+    
     try:
         # Get last ingestion stats from Redis
         last_stats = redis_client.get('last_ingestion_stats')

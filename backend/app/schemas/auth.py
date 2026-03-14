@@ -6,7 +6,7 @@ import re
 class UserCreate(BaseModel):
     """Schema for user registration"""
     username: str = Field(..., min_length=3, max_length=50)
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=72)
     region_id: int = Field(..., gt=0)
     language_id: int = Field(..., gt=0)
     category_ids: List[int] = Field(..., min_length=1, max_length=10)
@@ -25,6 +25,8 @@ class UserCreate(BaseModel):
         """Validate password strength"""
         if len(v) < 6:
             raise ValueError('Password must be at least 6 characters long')
+        if len(v) > 72:
+            raise ValueError('Password must be at most 72 characters long')
         return v
     
     @field_validator('category_ids')

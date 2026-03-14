@@ -30,7 +30,7 @@ class UserService:
             UserPreference.user_id == user_id
         ).first()
     
-    def get_category_weights(self, user_id: str) -> Dict[int, float]:
+    def get_category_weights(self, user_id: str) -> Dict[str, float]:
         """
         Get user's category weights
         
@@ -38,13 +38,13 @@ class UserService:
             user_id: User UUID
             
         Returns:
-            Dictionary mapping category_id to weight
+            Dictionary mapping category_id (as string) to weight
         """
         preferences = self.db.query(UserCategoryPreference).filter(
             UserCategoryPreference.user_id == user_id
         ).all()
         
-        return {pref.category_id: pref.weight for pref in preferences}
+        return {str(pref.category_id): pref.weight for pref in preferences}
     
     def update_user_preferences(
         self,
@@ -53,7 +53,7 @@ class UserService:
         language_id: Optional[int] = None,
         theme_mode: Optional[str] = None,
         accent_color: Optional[str] = None,
-        category_weights: Optional[Dict[int, float]] = None
+        category_weights: Optional[Dict[str, float]] = None
     ) -> UserPreference:
         """
         Update user preferences
@@ -64,7 +64,7 @@ class UserService:
             language_id: Language ID
             theme_mode: Theme mode ('light' or 'dark')
             accent_color: Accent color
-            category_weights: Dictionary of category weights
+            category_weights: Dictionary of category weights (keys as strings)
             
         Returns:
             Updated UserPreference object
@@ -87,26 +87,23 @@ class UserService:
             if accent_color is not None:
                 preferences.accent_color = accent_color
             
-            # Update category weights if provided
-            if category_weights:
-                for category_id, weight in category_weights.items():
-                    # Validate weight range
+            # Update category weights if provided (replace all)
+            if category_weights is not None:
+                # Remove existing category preferences
+                self.db.query(UserCategoryPreference).filter(
+                    UserCategoryPreference.user_id == user_id
+                ).delete()
+                
+                # Add new ones
+                for category_id_str, weight in category_weights.items():
+                    category_id = int(category_id_str)
                     weight = max(0.1, min(3.0, weight))
-                    
-                    cat_pref = self.db.query(UserCategoryPreference).filter(
-                        UserCategoryPreference.user_id == user_id,
-                        UserCategoryPreference.category_id == category_id
-                    ).first()
-                    
-                    if cat_pref:
-                        cat_pref.weight = weight
-                    else:
-                        cat_pref = UserCategoryPreference(
-                            user_id=user_id,
-                            category_id=category_id,
-                            weight=weight
-                        )
-                        self.db.add(cat_pref)
+                    cat_pref = UserCategoryPreference(
+                        user_id=user_id,
+                        category_id=category_id,
+                        weight=weight
+                    )
+                    self.db.add(cat_pref)
             
             self.db.commit()
             self.db.refresh(preferences)

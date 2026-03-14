@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News App - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: #2196F3;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #1976D2;
+        }
+        
+        .btn-secondary {
+            background: #757575;
+        }
+        
+        .btn-secondary:hover {
+            background: #616161;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .article {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        
+        .article:last-child {
+            border-bottom: none;
+        }
+        
+        .article-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .article-meta {
+            color: #757575;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .article-summary {
+            color: #666;
+            margin-bottom: 12px;
+        }
+        
+        .article-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .article-actions button {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #757575;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .tab.active {
+            background: #2196F3;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📰 News Aggregation App</h1>
+        <p id="user-info" class="hidden"></p>
+    </header>
+    
+    <div class="container">
+        <!-- Login Screen -->
+        <div id="login-screen" class="card">
+            <h2>Login</h2>
+            <div id="login-error" class="error hidden"></div>
+            <input type="text" id="login-username" placeholder="Username">
+            <input type="password" id="login-password" placeholder="Password">
+            <button class="btn" onclick="login()">Login</button>
+            <button class="btn btn-secondary" onclick="showRegister()">Register</button>
+        </div>
+        
+        <!-- Register Screen -->
+        <div id="register-screen" class="card hidden">
+            <h2>Register</h2>
+            <div id="register-error" class="error hidden"></div>
+            <input type="text" id="register-username" placeholder="Username">
+            <input type="password" id="register-password" placeholder="Password">
+            <select id="register-region">
+                <option value="">Select Region</option>
+                <option value="US">US</option>
+                <option value="UK">UK</option>
+                <option value="India">India</option>
+            </select>
+            <select id="register-language">
+                <option value="">Select Language</option>
+                <option value="English">English</option>
+            </select>
+            <div id="register-categories"></div>
+            <button class="btn" onclick="register()">Register</button>
+            <button class="btn btn-secondary" onclick="showLogin()">Back to Login</button>
+        </div>
+        
+        <!-- Main App Screen -->
+        <div id="app-screen" class="card hidden">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('feed')">Home Feed</button>
+                <button class="tab" onclick="showTab('search')">Search</button>
+                <button class="tab" onclick="showTab('profile')">Profile</button>
+            </div>
+            
+            <!-- Feed Tab -->
+            <div id="feed-tab">
+                <h2>Your News Feed</h2>
+                <button class="btn" onclick="loadFeed()">Refresh</button>
+                <div id="feed-content" class="loading">Loading...</div>
+            </div>
+            
+            <!-- Search Tab -->
+            <div id="search-tab" class="hidden">
+                <h2>Search News</h2>
+                <input type="text" id="search-query" placeholder="Search for news...">
+                <button class="btn" onclick="searchNews()">Search</button>
+                <div id="search-results"></div>
+            </div>
+            
+            <!-- Profile Tab -->
+            <div id="profile-tab" class="hidden">
+                <h2>Profile</h2>
+                <div id="profile-content"></div>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let authToken = localStorage.getItem('authToken');
+        let currentUser = null;
+        
+        // Initialize
+        if (authToken) {
+            checkAuth();
+        }
+        
+        async function checkAuth() {
+            try {
+                const response = await fetch(`${API_BASE}/user/profile`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    currentUser = await response.json();
+                    showApp();
+                } else {
+                    authToken = null;
+                    localStorage.removeItem('authToken');
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+            }
+        }
+        
+        async function login() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    authToken = data.access_token;
+                    localStorage.setItem('authToken', authToken);
+                    await checkAuth();
+                } else {
+                    const error = await response.json();
+                    showError('login-error', error.detail || 'Login failed');
+                }
+            } catch (error) {
+                showError('login-error', 'Network error: ' + error.message);
+            }
+        }
+        
+        function showRegister() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('register-screen').classList.remove('hidden');
+            loadRegisterData();
+        }
+        
+        function showLogin() {
+            document.getElementById('register-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+        
+        async function loadRegisterData() {
+            try {
+                // Load regions
+                const regionsResp = await fetch(`${API_BASE}/user/regions`);
+                const regionsData = await regionsResp.json();
+                const regionSelect = document.getElementById('register-region');
+                regionsData.regions.forEach(region => {
+                    const option = document.createElement('option');
+                    option.value = region.id;
+                    option.textContent = region.name;
+                    regionSelect.appendChild(option);
+                });
+                
+                // Load languages
+                const langsResp = await fetch(`${API_BASE}/user/languages`);
+                const langsData = await langsResp.json();
+                const langSelect = document.getElementById('register-language');
+                langsData.languages.forEach(lang => {
+                    const option = document.createElement('option');
+                    option.value = lang.id;
+                    option.textContent = lang.name;
+                    langSelect.appendChild(option);
+                });
+                
+                // Load categories
+                const catsResp = await fetch(`${API_BASE}/user/categories`);
+                const catsData = await catsResp.json();
+                const catsDiv = document.getElementById('register-categories');
+                catsDiv.innerHTML = '<p>Select categories you\'re interested in:</p>';
+                catsData.categories.forEach(cat => {
+                    const label = document.createElement('label');
+                    label.innerHTML = `<input type="checkbox" name="category" value="${cat.id}"> ${cat.name}`;
+                    label.style.display = 'block';
+                    label.style.margin = '5px 0';
+                    catsDiv.appendChild(label);
+                });
+            } catch (error) {
+                console.error('Failed to load register data:', error);
+            }
+        }
+        
+        async function register() {
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            const regionId = parseInt(document.getElementById('register-region').value);
+            const languageId = parseInt(document.getElementById('register-language').value);
+            const categoryIds = Array.from(document.querySelectorAll('input[name="category"]:checked'))
+                .map(cb => parseInt(cb.value));
+            
+            if (!username || !password || !regionId || !languageId || categoryIds.length === 0) {
+                showError('register-error', 'Please fill all fields and select at least one category');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username,
+                        password,
+                        region_id: regionId,
+                        language_id: languageId,
+                        category_ids: categoryIds
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    authToken = data.access_token;
+                    localStorage.setItem('authToken', authToken);
+                    await checkAuth();
+                } else {
+                    const error = await response.json();
+                    showError('register-error', error.detail || 'Registration failed');
+                }
+            } catch (error) {
+                showError('register-error', 'Network error: ' + error.message);
+            }
+        }
+        
+        function showApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('register-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('user-info').classList.remove('hidden');
+            document.getElementById('user-info').textContent = `Welcome, ${currentUser.username}!`;
+            loadFeed();
+        }
+        
+        async function loadFeed() {
+            const feedContent = document.getElementById('feed-content');
+            feedContent.innerHTML = '<div class="loading">Loading feed...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/news/home`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayArticles(feedContent, [
+                        ...data.recommended || [],
+                        ...data.regional || [],
+                        ...data.latest || []
+                    ]);
+                } else {
+                    feedContent.innerHTML = '<p>Failed to load feed</p>';
+                }
+            } catch (error) {
+                feedContent.innerHTML = '<p>Network error: ' + error.message + '</p>';
+            }
+        }
+        
+        async function searchNews() {
+            const query = document.getElementById('search-query').value;
+            if (!query) return;
+            
+            const resultsDiv = document.getElementById('search-results');
+            resultsDiv.innerHTML = '<div class="loading">Searching...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/news/search?query=${encodeURIComponent(query)}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayArticles(resultsDiv, data.articles || []);
+                } else {
+                    resultsDiv.innerHTML = '<p>Search failed</p>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<p>Network error: ' + error.message + '</p>';
+            }
+        }
+        
+        function displayArticles(container, articles) {
+            if (articles.length === 0) {
+                container.innerHTML = '<p>No articles found</p>';
+                return;
+            }
+            
+            container.innerHTML = articles.map(article => `
+                <div class="article">
+                    <div class="article-title">${article.title}</div>
+                    <div class="article-meta">${article.source_name || 'Unknown'} • ${new Date(article.published_at).toLocaleDateString()}</div>
+                    <div class="article-summary">${article.summary || ''}</div>
+                    <div class="article-actions">
+                        <button class="btn" onclick="window.open('${article.url}', '_blank')">Read</button>
+                        <button class="btn" onclick="likeArticle('${article.id}')">Like</button>
+                        <button class="btn" onclick="saveArticle('${article.id}')">Save</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function likeArticle(articleId) {
+            try {
+                await fetch(`${API_BASE}/interactions`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        article_id: articleId,
+                        interaction_type: 'like'
+                    })
+                });
+                alert('Article liked!');
+            } catch (error) {
+                alert('Failed to like article');
+            }
+        }
+        
+        async function saveArticle(articleId) {
+            try {
+                await fetch(`${API_BASE}/interactions`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        article_id: articleId,
+                        interaction_type: 'save'
+                    })
+                });
+                alert('Article saved!');
+            } catch (error) {
+                alert('Failed to save article');
+            }
+        }
+        
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('[id$="-tab"]').forEach(t => t.classList.add('hidden'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+            
+            if (tab === 'profile') {
+                loadProfile();
+            }
+        }
+        
+        async function loadProfile() {
+            const profileContent = document.getElementById('profile-content');
+            profileContent.innerHTML = `
+                <p><strong>Username:</strong> ${currentUser.username}</p>
+                <p><strong>Member since:</strong> ${new Date(currentUser.created_at).toLocaleDateString()}</p>
+                <p><strong>Articles read:</strong> ${currentUser.stats?.articles_read || 0}</p>
+                <p><strong>Articles liked:</strong> ${currentUser.stats?.articles_liked || 0}</p>
+                <p><strong>Articles saved:</strong> ${currentUser.stats?.articles_saved || 0}</p>
+            `;
+        }
+        
+        function logout() {
+            authToken = null;
+            currentUser = null;
+            localStorage.removeItem('authToken');
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('user-info').classList.add('hidden');
+        }
+        
+        function showError(elementId, message) {
+            const errorDiv = document.getElementById(elementId);
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+            setTimeout(() => errorDiv.classList.add('hidden'), 5000);
+        }
+    </script>
+</body>
+</html>

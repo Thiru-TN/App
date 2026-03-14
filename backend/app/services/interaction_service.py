@@ -81,16 +81,21 @@ class InteractionService:
             
             # Update category weights for like/not_interested
             if interaction_type in ['like', 'not_interested']:
-                self.category_weight_service.update_weight_for_interaction(
-                    user_id=user_id,
-                    article_id=article_id,
-                    interaction_type=interaction_type
-                )
-                logger.info(f"Updated category weights for user {user_id}")
+                try:
+                    self.category_weight_service.update_weight_for_interaction(
+                        user_id=user_id,
+                        article_id=article_id,
+                        interaction_type=interaction_type
+                    )
+                    logger.info(f"Updated category weights for user {user_id}")
+                except Exception as e:
+                    logger.warning(f"Failed to update category weights: {e}")
                 
-                # Trigger user embedding update (async)
-                update_user_embedding.delay(user_id)
-                logger.info(f"Triggered embedding update for user {user_id}")
+                # Trigger user embedding update (async) - skip if Celery/Redis not available
+                try:
+                    update_user_embedding.delay(user_id)
+                except Exception:
+                    pass  # Redis/Celery not required for core functionality
             
             self.db.commit()
             self.db.refresh(interaction)
@@ -147,8 +152,11 @@ class InteractionService:
             
             # Trigger embedding update if it was a 'like'
             if interaction_type == 'like':
-                update_user_embedding.delay(user_id)
-                logger.info(f"Triggered embedding update after undo for user {user_id}")
+                try:
+                    if hasattr(update_user_embedding, 'delay'):
+                        update_user_embedding.delay(user_id)
+                except Exception:
+                    pass  # Redis/Celery not required for core functionality
             
             self.db.commit()
             logger.info(f"Undid {interaction_type} interaction for user {user_id}")

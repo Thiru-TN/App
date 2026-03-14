@@ -1,15 +1,14 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, Index, CheckConstraint
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
-from app.models.base import BaseModel
+from app.models.base import BaseModel, GUID
 
 
 class UserInteraction(BaseModel):
     """User interactions with articles for recommendation system"""
     __tablename__ = "user_interactions"
     
-    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, index=True)
-    article_id = Column(UUID(as_uuid=True), ForeignKey('articles.id'), nullable=False, index=True)
+    user_id = Column(GUID(), ForeignKey('users.id'), nullable=False, index=True)
+    article_id = Column(GUID(), ForeignKey('articles.id'), nullable=False, index=True)
     interaction_type = Column(String(20), nullable=False, index=True)
     time_spent_seconds = Column(Integer, default=0, nullable=False)
     

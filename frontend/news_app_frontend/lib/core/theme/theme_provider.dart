@@ -19,7 +19,11 @@ class ThemeProvider extends ChangeNotifier {
   // Load theme settings from storage
   Future<void> _loadFromStorage() async {
     final themeModeStr = _storage.getThemeMode();
-    _themeMode = themeModeStr == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    _themeMode = themeModeStr == 'dark'
+        ? ThemeMode.dark
+        : themeModeStr == 'system'
+            ? ThemeMode.system
+            : ThemeMode.light;
     
     final colorValue = _storage.getAccentColor();
     _accentColor = Color(colorValue);
@@ -30,7 +34,12 @@ class ThemeProvider extends ChangeNotifier {
   // Set theme mode
   Future<void> setThemeMode(ThemeMode mode) async {
     _themeMode = mode;
-    await _storage.saveThemeMode(mode == ThemeMode.dark ? 'dark' : 'light');
+    final modeStr = mode == ThemeMode.dark
+        ? 'dark'
+        : mode == ThemeMode.system
+            ? 'system'
+            : 'light';
+    await _storage.saveThemeMode(modeStr);
     notifyListeners();
   }
   
